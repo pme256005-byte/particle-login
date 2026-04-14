@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>NEBULA | Particle Motion Portal</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', 'Inter', system-ui, -apple-system, 'Roboto', sans-serif;
+            overflow: hidden;
+            min-height: 100vh;
+            background: #0a0a1a;
+        }
+
+        /* Canvas Background */
+        #particleCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 0;
+        }
+
+        /* Main Container */
+        .login-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(2px);
+            transition: opacity 0.4s ease;
+        }
+
+        /* Glassmorphic Card (shared style) */
+        .glass-card {
+            background: rgba(15, 25, 45, 0.55);
+            backdrop-filter: blur(14px);
+            border-radius: 42px;
+            padding: 2.8rem 2.5rem;
+            width: 90%;
+            max-width: 460px;
+            border: 1px solid rgba(110, 180, 255, 0.35);
+            box-shadow: 0 25px 55px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease;
+            animation: fadeSlideUp 0.9s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 32px 65px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(110, 200, 255, 0.3) inset;
+            border-color: rgba(100, 180, 255, 0.6);
+        }
+
+        @keyframes fadeSlideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(35px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Branding */
+        .brand {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .brand h1 {
+            font-size: 2.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffffff, #7bc5ff, #b47cff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+            text-shadow: 0 2px 10px rgba(0, 160, 255, 0.3);
+        }
+
+        .brand p {
+            color: rgba(210, 230, 255, 0.8);
+            font-size: 0.85rem;
+            margin-top: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        /* Input Group */
+        .input-group {
+            margin-bottom: 1.6rem;
+            position: relative;
+        }
+
+        .input-group i {
+            position: absolute;
+            left: 18px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #8ab3ff;
+            font-style: normal;
+            font-weight: 400;
+            font-size: 1.2rem;
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px 20px 15px 48px;
+            background: rgba(10, 20, 35, 0.6);
+            border: 1px solid rgba(90, 150, 230, 0.5);
+            border-radius: 60px;
+            font-size: 1rem;
+            color: #f0f4ff;
+            font-weight: 500;
+            transition: all 0.25s;
+            outline: none;
+            letter-spacing: 0.3px;
+            backdrop-filter: blur(4px);
+        }
+
+        .input-group input:focus {
+            border-color: #5c9eff;
+            background: rgba(20, 35, 55, 0.8);
+            box-shadow: 0 0 18px rgba(80, 160, 255, 0.3);
+        }
+
+        .input-group input::placeholder {
+            color: rgba(160, 190, 240, 0.5);
+            font-weight: 400;
+        }
+
+        /* Options row */
+        .options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 1.2rem 0 1.8rem;
+            font-size: 0.85rem;
+        }
+
+        .checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #c0d4ff;
+            cursor: pointer;
+        }
+
+        .checkbox input {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+            accent-color: #3b82f6;
+        }
+
+        .action-link {
+            color: #9bc0ff;
+            text-decoration: none;
+            transition: 0.2s;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .action-link:hover {
+            color: white;
+            text-shadow: 0 0 5px #6aa9ff;
+        }
+
+        /* Primary Button */
+        .primary-btn {
+            width: 100%;
+            background: linear-gradient(105deg, #2a5f9e, #4b7bc9, #3b6cb0);
+            border: none;
+            padding: 14px;
+            border-radius: 60px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            transition: all 0.25s;
+            box-shadow: 0 6px 18px rgba(0, 50, 100, 0.4);
+            letter-spacing: 0.8px;
+            backdrop-filter: blur(2px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .primary-btn:hover {
+            transform: scale(1.02);
+            background: linear-gradient(105deg, #3a6fb0, #5e8fd6);
+            box-shadow: 0 10px 25px rgba(30, 100, 200, 0.5);
+            letter-spacing: 1.2px;
+        }
+
+        /* Redirect footer */
+        .redirect-footer {
+            text-align: center;
+            margin-top: 2rem;
+            color: #b8ceff;
+            font-size: 0.85rem;
+        }
+
+        .redirect-footer a {
+            color: #cce4ff;
+            font-weight: 700;
+            text-decoration: none;
+            border-bottom: 1px dashed #6c9eff;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+
+        .redirect-footer a:hover {
+            color: white;
+            border-bottom-color: white;
+        }
+
+        /* Particle Status indicator */
+        .status-badge {
+            position: absolute;
+            bottom: 18px;
+            right: 22px;
+            z-index: 20;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            padding: 5px 14px;
+            border-radius: 40px;
+            font-size: 0.7rem;
+            color: #9acdff;
+            font-family: monospace;
+            pointer-events: none;
+            letter-spacing: 0.8px;
+        }
+
+        /* Toast Message */
+        .toast-message {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) scale(0.9);
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(12px);
+            padding: 10px 24px;
+            border-radius: 60px;
+            color: #bbf0ff;
+            font-weight: 500;
+            z-index: 100;
+            opacity: 0;
+            transition: 0.2s;
+            pointer-events: none;
+            font-size: 0.85rem;
+            border: 1px solid #3f9eff;
+            white-space: nowrap;
+        }
+
+        .toast-message.show {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+
+        /* Fade transition for cards */
+        .card-container {
+            position: relative;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .card-pane {
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            position: absolute;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .card-pane.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .card-pane.visible {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+
+        @media (max-width: 550px) {
+            .glass-card {
+                padding: 2rem 1.5rem;
+                width: 92%;
+            }
+            .brand h1 {
+                font-size: 2rem;
+            }
+            .input-group input {
+                padding: 12px 18px 12px 44px;
+                font-size: 0.9rem;
+            }
+            .toast-message {
+                white-space: nowrap;
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="particleCanvas"></canvas>
+
+<div class="login-wrapper">
+    <div class="card-container">
+        <!-- LOGIN CARD -->
+        <div id="loginPane" class="card-pane visible">
+            <div class="glass-card">
+                <div class="brand">
+                    <h1>✦ NEBULA ✦</h1>
+                    <p>sign in to the particle dimension</p>
+                </div>
+                <form id="loginForm">
+                    <div class="input-group">
+                        <i>📧</i>
+                        <input type="email" id="loginEmail" placeholder="cosmic@nebula.space" autocomplete="off" required>
+                    </div>
+                    <div class="input-group">
+                        <i>🔒</i>
+                        <input type="password" id="loginPassword" placeholder="••••••••" required>
+                    </div>
+                    <div class="options">
+                        <label class="checkbox">
+                            <input type="checkbox" id="rememberCheck"> <span>Ride the stream</span>
+                        </label>
+                        <a id="forgotLink" class="action-link">Lost in space?</a>
+                    </div>
+                    <button type="submit" class="primary-btn">✦ ENTER THE VOID ✦</button>
+                    <div class="redirect-footer">
+                        No cosmic passport? <a id="showRegisterBtn">Create account</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- REGISTER CARD -->
+        <div id="registerPane" class="card-pane hidden">
+            <div class="glass-card">
+                <div class="brand">
+                    <h1>✦ JOIN NEBULA ✦</h1>
+                    <p>forge your cosmic identity</p>
+                </div>
+                <form id="registerForm">
+                    <div class="input-group">
+                        <i>👤</i>
+                        <input type="text" id="regUsername" placeholder="Stellar name" autocomplete="off" required>
+                    </div>
+                    <div class="input-group">
+                        <i>📧</i>
+                        <input type="email" id="regEmail" placeholder="cosmic@nebula.space" autocomplete="off" required>
+                    </div>
+                    <div class="input-group">
+                        <i>🔒</i>
+                        <input type="password" id="regPassword" placeholder="Create password" required>
+                    </div>
+                    <div class="input-group">
+                        <i>✨</i>
+                        <input type="password" id="regConfirmPassword" placeholder="Confirm password" required>
+                    </div>
+                    <div class="options">
+                        <label class="checkbox">
+                            <input type="checkbox" id="termsCheck"> <span>Accept quantum terms</span>
+                        </label>
+                        <a id="helpLink" class="action-link">Nebula guide</a>
+                    </div>
+                    <button type="submit" class="primary-btn">✦ LAUNCH JOURNEY ✦</button>
+                    <div class="redirect-footer">
+                        Already have a passport? <a id="showLoginBtn">Return to login</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="status-badge">
+    ⚡ PARTICLE FIELD ACTIVE ⚡
+</div>
+<div id="toastMsg" class="toast-message">✨ Welcome back, traveler ✨</div>
+
+<script>
+    (function() {
+        // -------------------------------
+        // 1. ENHANCED PARTICLE SYSTEM
+        // -------------------------------
+        const canvas = document.getElementById('particleCanvas');
+        let ctx = canvas.getContext('2d');
+        
+        let particles = [];
+        let particleCount = 240;
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        
+        let turbulence = 1.1;
+        let speedFactor = 1.0;
+        let timeOffset = 0;
+        
+        let mouseX = width/2, mouseY = height/2;
+        let mouseActive = false;
+        let mouseInfluenceRadius = 200;
+        let mouseStrength = 1.4;
+        
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            initParticles(particleCount);
+        }
+        
+        function getFlowAngle(x, y) {
+            let nx = x / width;
+            let ny = y / height;
+            let t = timeOffset * 0.0035 * speedFactor;
+            
+            let angle1 = Math.sin(nx * 3.8 + t) * Math.cos(ny * 3.2 - t * 0.5);
+            let angle2 = Math.sin(ny * 4.5 + t * 0.9) * 0.9;
+            let angle3 = Math.cos((nx * 2.2 + ny * 1.6) * 1.3 + t * 1.2) * 0.7;
+            let angle4 = Math.sin( (x * 0.0025) * turbulence + (y * 0.0022) * turbulence + t * 1.4 ) * 0.8;
+            
+            let centerX = width/2;
+            let centerY = height/2;
+            let dxc = x - centerX;
+            let dyc = y - centerY;
+            let distToCenter = Math.hypot(dxc, dyc);
+            let radialAngle = Math.atan2(dyc, dxc);
+            let centerPull = 0.25 * Math.sin(distToCenter * 0.008) * (1 - Math.min(1, distToCenter/800));
+            let vortex = radialAngle + Math.PI/2 * Math.sin(distToCenter * 0.01);
+            
+            let combined = angle1 * 1.1 + angle2 + angle3 + angle4 * (0.7 + turbulence * 0.4);
+            let finalAngle = combined * 1.2 + vortex * 0.3 + centerPull;
+            
+            if (mouseActive && mouseX > 0 && mouseX < width && mouseY > 0 && mouseY < height) {
+                let dxm = x - mouseX;
+                let dym = y - mouseY;
+                let distToMouse = Math.hypot(dxm, dym);
+                if (distToMouse < mouseInfluenceRadius) {
+                    let intensity = (1 - distToMouse / mouseInfluenceRadius) * mouseStrength;
+                    let angleToMouse = Math.atan2(dym, dxm);
+                    let swirlOffset = Math.sin(timeOffset * 0.03) * 0.8;
+                    let steer = angleToMouse + Math.PI/2 * (0.5 + intensity) + swirlOffset;
+                    finalAngle = finalAngle * (1 - intensity * 0.45) + steer * intensity;
+                }
+            }
+            return finalAngle;
+        }
+        
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 0.9;
+                this.vy = (Math.random() - 0.5) * 0.9;
+                this.size = Math.random() * 2.5 + 1.0;
+                this.alpha = Math.random() * 0.5 + 0.4;
+                this.hue = (Math.random() * 60 + 190) % 360;
+                this.sat = 70 + Math.random() * 25;
+            }
+            
+            update() {
+                let angle = getFlowAngle(this.x, this.y);
+                let forceMag = 0.48 * speedFactor * (0.6 + turbulence * 0.5);
+                let ax = Math.cos(angle) * forceMag;
+                let ay = Math.sin(angle) * forceMag;
+                let noise = 0.12 * (turbulence * 0.8);
+                ax += (Math.random() - 0.5) * noise;
+                ay += (Math.random() - 0.5) * noise;
+                
+                this.vx += ax;
+                this.vy += ay;
+                let maxSpd = 2.8 * speedFactor;
+                if (Math.abs(this.vx) > maxSpd) this.vx *= 0.97;
+                if (Math.abs(this.vy) > maxSpd) this.vy *= 0.97;
+                
+                this.x += this.vx;
+                this.y += this.vy;
+                
+                if (this.x < 0) this.x = width;
+                if (this.x > width) this.x = 0;
+                if (this.y < 0) this.y = height;
+                if (this.y > height) this.y = 0;
+                
+                this.hue = (this.hue + 0.12) % 360;
+                this.size = Math.max(0.9, Math.min(2.7, this.size + (Math.random() - 0.5) * 0.04));
+            }
+            
+            draw(ctx) {
+                ctx.beginPath();
+                let gradient = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.size * 1.3);
+                gradient.addColorStop(0, `hsla(${this.hue}, ${this.sat}%, 72%, ${this.alpha})`);
+                gradient.addColorStop(1, `hsla(${this.hue}, ${this.sat - 15}%, 50%, ${this.alpha * 0.5})`);
+                ctx.fillStyle = gradient;
+                ctx.arc(this.x, this.y, this.size * 0.85, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size * 0.4, 0, Math.PI * 2);
+                ctx.fillStyle = `hsla(${this.hue}, 90%, 80%, 0.8)`;
+                ctx.fill();
+            }
+        }
+        
+        function initParticles(count) {
+            particles = [];
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(Math.random() * width, Math.random() * height));
+            }
+        }
+        
+        function render() {
+            if (!ctx) return;
+            ctx.fillStyle = "rgba(8, 12, 26, 0.28)";
+            ctx.fillRect(0, 0, width, height);
+            
+            for (let p of particles) {
+                p.update();
+                p.draw(ctx);
+            }
+            
+            if (mouseActive && mouseX > 0 && mouseX < width && mouseY > 0 && mouseY < height) {
+                ctx.beginPath();
+                ctx.arc(mouseX, mouseY, mouseInfluenceRadius * 0.7, 0, Math.PI * 2);
+                ctx.strokeStyle = "rgba(120, 170, 255, 0.25)";
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+            }
+        }
+        
+        function animate() {
+            timeOffset += 0.85;
+            render();
+            requestAnimationFrame(animate);
+        }
+        
+        window.addEventListener('resize', () => { resizeCanvas(); });
+        
+        function handleMouseMove(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            let clientX, clientY;
+            if (e.touches) {
+                if (e.touches.length) {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                    mouseActive = true;
+                } else mouseActive = false;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+                mouseActive = true;
+            }
+            if (mouseActive && clientX !== undefined) {
+                let canvasX = (clientX - rect.left) * scaleX;
+                let canvasY = (clientY - rect.top) * scaleY;
+                canvasX = Math.min(Math.max(0, canvasX), width);
+                canvasY = Math.min(Math.max(0, canvasY), height);
+                mouseX = canvasX;
+                mouseY = canvasY;
+            }
+        }
+        
+        canvas.addEventListener('mousemove', handleMouseMove);
+        canvas.addEventListener('mouseleave', () => { mouseActive = false; });
+        canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handleMouseMove(e); });
+        canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handleMouseMove(e); });
+        canvas.addEventListener('touchend', () => { mouseActive = false; });
+        
+        resizeCanvas();
+        initParticles(particleCount);
+        animate();
+        
+        // -------------------------------
+        // 2. UI TRANSITIONS: LOGIN / REGISTER
+        // -------------------------------
+        const loginPane = document.getElementById('loginPane');
+        const registerPane = document.getElementById('registerPane');
+        const showRegisterBtn = document.getElementById('showRegisterBtn');
+        const showLoginBtn = document.getElementById('showLoginBtn');
+        
+        function switchToRegister() {
+            loginPane.classList.add('hidden');
+            loginPane.classList.remove('visible');
+            registerPane.classList.add('visible');
+            registerPane.classList.remove('hidden');
+            // add particle excitement
+            turbulence = 1.5;
+            setTimeout(() => { turbulence = 1.1; }, 500);
+            showToast("✨ Prepare to forge your nebula identity", false);
+        }
+        
+        function switchToLogin() {
+            registerPane.classList.add('hidden');
+            registerPane.classList.remove('visible');
+            loginPane.classList.add('visible');
+            loginPane.classList.remove('hidden');
+            turbulence = 1.5;
+            setTimeout(() => { turbulence = 1.1; }, 500);
+            showToast("🌙 Return to the cosmic gateway", false);
+        }
+        
+        showRegisterBtn.addEventListener('click', switchToRegister);
+        showLoginBtn.addEventListener('click', switchToLogin);
+        
+        // -------------------------------
+        // 3. TOAST SYSTEM
+        // -------------------------------
+        const toastEl = document.getElementById('toastMsg');
+        function showToast(message, isError = false) {
+            toastEl.textContent = message;
+            toastEl.style.background = isError ? "rgba(80, 20, 30, 0.9)" : "rgba(0, 20, 40, 0.9)";
+            toastEl.style.borderColor = isError ? "#ff7a7a" : "#5c9eff";
+            toastEl.classList.add('show');
+            setTimeout(() => toastEl.classList.remove('show'), 2800);
+        }
+        
+        // helper: particle burst excitement
+        function particleBurst() {
+            let oldSpeed = speedFactor;
+            speedFactor = 2.4;
+            turbulence = 1.9;
+            setTimeout(() => {
+                speedFactor = oldSpeed;
+                turbulence = 1.1;
+            }, 900);
+        }
+        
+        // -------------------------------
+        // 4. LOGIN LOGIC (with persistence demo)
+        // -------------------------------
+        const loginForm = document.getElementById('loginForm');
+        const loginEmail = document.getElementById('loginEmail');
+        const loginPassword = document.getElementById('loginPassword');
+        const rememberCheck = document.getElementById('rememberCheck');
+        
+        // prefill from localStorage if exists
+        if (localStorage.getItem('nebula_user')) {
+            loginEmail.value = localStorage.getItem('nebula_user');
+            rememberCheck.checked = true;
+            showToast("💫 Stellar credentials found", false);
+        }
+        
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = loginEmail.value.trim();
+            const pwd = loginPassword.value.trim();
+            
+            if (!email || !pwd) {
+                showToast("❄️ Fill both fields to enter nebula", true);
+                particleBurst();
+                return;
+            }
+            if (!email.includes('@') || email.length < 5) {
+                showToast("🌌 Invalid cosmic email address", true);
+                return;
+            }
+            if (pwd.length < 3) {
+                showToast("✨ Password too short (min 3 characters)", true);
+                return;
+            }
+            
+            // success simulation
+            showToast("🚀 Access granted! Entering Nebula Core...");
+            particleBurst();
+            if (rememberCheck.checked) {
+                localStorage.setItem('nebula_user', email);
+            } else {
+                localStorage.removeItem('nebula_user');
+            }
+            
+            setTimeout(() => {
+                alert("✨ Welcome, " + email.split('@')[0] + "! ✨\n(Full nebula access — demo interface)");
+                // reset for demo flow
+                loginEmail.value = '';
+                loginPassword.value = '';
+                rememberCheck.checked = false;
+                showToast("🌀 Session closed, logout simulation", false);
+            }, 1300);
+        });
+        
+        // Forgot link
+        document.getElementById('forgotLink').addEventListener('click', (e) => {
+            e.preventDefault();
+            showToast("🔮 Recovery signal dispatched to your cosmic address", false);
+            particleBurst();
+        });
+        
+        // -------------------------------
+        // 5. REGISTER LOGIC (full validation + success)
+        // -------------------------------
+        const regUsername = document.getElementById('regUsername');
+        const regEmail = document.getElementById('regEmail');
+        const regPassword = document.getElementById('regPassword');
+        const regConfirmPassword = document.getElementById('regConfirmPassword');
+        const termsCheck = document.getElementById('termsCheck');
+        const registerForm = document.getElementById('registerForm');
+        
+        registerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = regUsername.value.trim();
+            const email = regEmail.value.trim();
+            const pwd = regPassword.value.trim();
+            const confirm = regConfirmPassword.value.trim();
+            
+            if (!username || !email || !pwd || !confirm) {
+                showToast("⚠️ All fields required to forge identity", true);
+                particleBurst();
+                return;
+            }
+            if (username.length < 2) {
+                showToast("🌟 Username must be at least 2 characters", true);
+                return;
+            }
+            if (!email.includes('@') || email.length < 5) {
+                showToast("📧 Provide a valid email address", true);
+                return;
+            }
+            if (pwd.length < 4) {
+                showToast("🔒 Password must be at least 4 characters", true);
+                return;
+            }
+            if (pwd !== confirm) {
+                showToast("❌ Passwords do not match in the void", true);
+                return;
+            }
+            if (!termsCheck.checked) {
+                showToast("📜 You must accept the quantum terms", true);
+                return;
+            }
+            
+            // registration success - store mock user (simulate)
+            showToast("🌟 Nebula passport created! Redirecting to login...", false);
+            particleBurst();
+            
+            // simulate account creation: we could store a flag but just switch to login after delay
+            setTimeout(() => {
+                // prefill login email for convenience
+                loginEmail.value = email;
+                loginPassword.value = '';
+                rememberCheck.checked = false;
+                switchToLogin();
+                showToast("✨ Account created! Please log in with your credentials", false);
+                // reset register form fields
+                regUsername.value = '';
+                regEmail.value = '';
+                regPassword.value = '';
+                regConfirmPassword.value = '';
+                termsCheck.checked = false;
+            }, 1500);
+        });
+        
+        document.getElementById('helpLink').addEventListener('click', (e) => {
+            e.preventDefault();
+            showToast("📖 Nebula guide: create a strong password to traverse dimensions", false);
+            particleBurst();
+        });
+        
+        // Extra: dynamic mouse influence feel
+        canvas.addEventListener('mousemove', () => { mouseStrength = 1.8; });
+        canvas.addEventListener('mouseleave', () => { mouseStrength = 1.4; });
+        
+        console.log('Dual Pane Nebula Portal Active — Login + Register');
+    })();
+</script>
+</body>
+</html>
